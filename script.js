@@ -13,7 +13,7 @@
       'I care about how things work, how they feel, and what they make possible.',
     ],
     now: () => [['running ', link('tnkoo', 'https://tnkoo.com'), ', a small software lab.']],
-    lab: () => [[link('tnkoo/', 'https://hola.tnkoo.com'), '  inmobiliaria/  muscle-atlas/'], ['all of it lives at ', link('tnkoo.com', 'https://tnkoo.com')]],
+    lab: () => [[link('tnkoo/', 'https://hola.tnkoo.com'), '  ', link('inmobiliaria/', 'https://inmobiliaria.tnkoo.com'), '  ', link('muscle-atlas/', 'https://muscleatlas.tnkoo.com')], ['all of it lives at ', link('tnkoo.com', 'https://tnkoo.com')]],
     work: () => [
       ['creative director at ', link('biothree.ec', 'https://biothree.ec'), '.'],
       'software engineer, 6+ years across fintech, healthcare, retail and telecom. product decisions to the code that makes them real, mostly react and node.',
