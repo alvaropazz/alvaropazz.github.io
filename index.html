@@ -4,13 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="I'm Alvaro Paz, a software engineer building a more human internet. I run tnkoo, a small software lab.">
-  <meta name="theme-color" content="#fbfaf6">
+  <meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#14110d" media="(prefers-color-scheme: dark)">
   <meta property="og:title" content="Alvaro Paz">
   <meta property="og:description" content="not an android. I'm Alvaro, a software engineer running tnkoo, a small software lab.">
   <meta property="og:type" content="website">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,500,50,1;1,9..144,500,50,1&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="images/brain.png">
   <link rel="stylesheet" href="styles.css">
   <title>Alvaro Paz</title>
@@ -25,34 +26,64 @@
 
     <main id="main">
       <section class="hero" id="top" aria-labelledby="intro-title">
-        <div class="hero-layout">
-          <h1 class="terminal-heading" id="intro-title"><span class="terminal-prompt" aria-hidden="true">&gt;</span><span>not an<br>android<span class="terminal-cursor" aria-hidden="true"></span></span></h1>
-          <div class="introduction">
-            <p class="intro-name">I'm Alvaro.</p>
-            <p>I build digital products and follow ideas that bring people a little closer.</p>
-            <p>I care about how things work, how they feel, and what they make possible.</p>
+        <h1 class="prompt-heading" id="intro-title"><span class="prompt-mark" aria-hidden="true">&gt;</span> not an <span class="nowrap">android<span class="cursor" aria-hidden="true"></span></span></h1>
+
+        <div class="session" id="session" aria-live="polite">
+          <div class="entry">
+            <p class="command">$ whoami</p>
+            <p>alvaro. I build digital products and follow ideas that bring people a little closer.</p>
+            <p class="muted">I care about how things work, how they feel, and what they make possible.</p>
+          </div>
+          <div class="entry">
+            <p class="command">$ cat now.txt</p>
+            <p>running <a href="https://tnkoo.com">tnkoo</a>, a small software lab.</p>
+          </div>
+          <div class="entry">
+            <p class="command">$ ls ~/lab</p>
+            <p class="listing"><a href="https://hola.tnkoo.com">tnkoo/</a><span>inmobiliaria/</span><span>muscle-atlas/</span></p>
+          </div>
+          <div class="entry">
+            <p class="command">$ cat work.txt</p>
+            <p class="muted">software engineer, 5+ years across fintech, healthcare, retail and telecom. product decisions to the code that makes them real, mostly react and node.</p>
           </div>
         </div>
+
+        <form class="prompt" id="prompt" hidden>
+          <label for="command-input">$<span class="visually-hidden"> type a command</span></label>
+          <input id="command-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="try: help, lab, photos, hello">
+          <button type="submit">run <span aria-hidden="true">&#8629;</span></button>
+        </form>
       </section>
 
-      <section class="project section-row" aria-labelledby="project-title">
-        <div class="project-content">
-          <h2 id="project-title"><a class="project-link" href="https://tnkoo.com">tnkoo <span aria-hidden="true">&#8599;</span></a></h2>
-          <div class="project-description">
-            <p>My small software lab. A way to meet people before an event, a building you can walk through before it's built, an atlas of how the body moves.</p>
-            <p class="project-note">Less scrolling. More showing up.</p>
-          </div>
-        </div>
-      </section>
-
-      <section class="background section-row" aria-label="Background">
-        <div class="background-copy">
-          <p>I'm a software engineer with 5+ years across fintech, healthcare, retail, and telecom. I work from product decisions to the code that makes them real, mostly with React and Node.</p>
-        </div>
+      <section class="lab" aria-labelledby="lab-title">
+        <h2 id="lab-title"><a href="https://tnkoo.com">~/lab <span aria-hidden="true">&#8599;</span></a></h2>
+        <ul class="projects">
+          <li>
+            <a class="project" href="https://hola.tnkoo.com">
+              <span class="project-name">tnkoo</span>
+              <span>a way to meet people before an event.</span>
+              <span class="project-arrow" aria-hidden="true">&#8599;</span>
+            </a>
+          </li>
+          <li>
+            <div class="project">
+              <span class="project-name">Inmobiliaria</span>
+              <span>a building you can walk through before it's built.</span>
+            </div>
+          </li>
+          <li>
+            <div class="project">
+              <span class="project-name">Muscle Atlas</span>
+              <span>an atlas of how the body moves.</span>
+            </div>
+          </li>
+        </ul>
+        <p class="lab-note">Less scrolling. More showing up.</p>
       </section>
     </main>
 
     <footer class="site-footer">
+      <span class="muted">$ open elsewhere</span>
       <nav aria-label="Find me elsewhere">
         <a href="https://linkedin.com/in/alvaropaz">linkedin</a>
         <a href="https://github.com/alvar0paz">github</a>
@@ -62,5 +93,6 @@
       </nav>
     </footer>
   </div>
+  <script src="script.js" defer></script>
 </body>
 </html>
