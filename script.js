@@ -14,7 +14,10 @@
     ],
     now: () => [['running ', link('tnkoo', 'https://tnkoo.com'), ', a small software lab.']],
     lab: () => [[link('tnkoo/', 'https://hola.tnkoo.com'), '  inmobiliaria/  muscle-atlas/'], ['all of it lives at ', link('tnkoo.com', 'https://tnkoo.com')]],
-    work: () => ['software engineer, 5+ years across fintech, healthcare, retail and telecom. product decisions to the code that makes them real, mostly react and node.'],
+    work: () => [
+      ['creative director at ', link('biothree.ec', 'https://biothree.ec'), '.'],
+      'software engineer, 5+ years across fintech, healthcare, retail and telecom. product decisions to the code that makes them real, mostly react and node.',
+    ],
     photos: () => [['the camera roll is on ', link('vsco', 'https://vsco.co/alvapazz')]],
     hello: () => [['write me: ', link('say hello', 'mailto:alvaroipazr@gmail.com')]],
     links: () => [[
