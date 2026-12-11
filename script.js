@@ -1,5 +1,6 @@
 // Two views: the landing (the face alone) and the index. Clicking the face
-// opens the index as a circle growing from the click; Back or Escape returns.
+// opens the index as a circle growing from the click; Back, Escape or the
+// alvaropaz.com link returns.
 (function () {
   const root = document.documentElement;
   const landing = document.getElementById('landing');
@@ -35,12 +36,15 @@
     if (location.hash !== HASH) pushed = false;
     show(location.hash === HASH, true);
   });
-  document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || !root.classList.contains('is-open')) return;
+  function close() {
+    if (!root.classList.contains('is-open')) return;
     if (pushed) { history.back(); return; }
     history.replaceState(null, '', location.pathname + location.search);
     show(false, true);
-  });
+  }
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  const home = index.querySelector('.home');
+  if (home) home.addEventListener('click', (e) => { e.preventDefault(); close(); });
   show(location.hash === HASH, false);
 })();
 

@@ -71,6 +71,7 @@ ul { padding: 0; list-style: none; }
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
+.home { text-decoration: underline; text-underline-offset: 3px; } /* back to the face */
 
 /* The name: engraved blackletter made of text characters, with a yellow
    hatched shade. script.js sizes it to the width. */
