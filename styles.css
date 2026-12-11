@@ -34,9 +34,12 @@ ul { padding: 0; list-style: none; }
   position: fixed;
   inset: 0;
   display: block;
-  cursor: pointer;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
   touch-action: none; /* a finger drag leans the face instead of moving the page */
 }
+.landing.dragging { cursor: grabbing; }
 .face-canvas { display: block; width: 100%; height: 100%; }
 
 /* The index opens as a circle growing from where the face was clicked. */
@@ -54,13 +57,15 @@ ul { padding: 0; list-style: none; }
   visibility: hidden;
   transition: clip-path 0.8s cubic-bezier(0.7, 0, 0.2, 1), visibility 0s linear 0.8s;
 }
+.poster[hidden] { display: none; }
 .is-open .poster {
   clip-path: circle(150vmax at var(--x, 50%) var(--y, 50%));
   visibility: visible;
   transition: clip-path 0.8s cubic-bezier(0.7, 0, 0.2, 1), visibility 0s;
 }
 @media (prefers-reduced-motion: reduce) {
-  .poster, .is-open .poster { transition: none; }
+  .poster, .poster[hidden] { display: none; }
+.is-open .poster { transition: none; }
 }
 
 .meta {

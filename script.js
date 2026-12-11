@@ -5,16 +5,25 @@
   const root = document.documentElement;
   const landing = document.getElementById('landing');
   const index = document.getElementById('index');
-  const theme = document.querySelector('meta[name="theme-color"]');
   if (!landing || !index) return;
   const HASH = '#index';
   let pushed = false; // whether the open view has its own history entry
 
+  // Closed, the index is taken out of the page altogether once its circle has
+  // shrunk, so no blue can linger behind the face.
+  let hideTimer = 0;
   function show(open, focus) {
+    clearTimeout(hideTimer);
+    if (open) {
+      index.hidden = false;
+      void index.offsetWidth; // let it lay out closed, so the circle grows
+    } else {
+      const done = () => { if (!root.classList.contains('is-open')) index.hidden = true; };
+      hideTimer = setTimeout(done, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 850);
+    }
     root.classList.toggle('is-open', open);
     landing.inert = open;
     index.inert = !open;
-    if (theme) theme.content = open ? '#1626ff' : '#ffffff';
     document.dispatchEvent(new CustomEvent('viewchange', { detail: { open } }));
     if (focus) (open ? index : landing).focus({ preventScroll: true });
   }
@@ -198,7 +207,7 @@
     if (w === width) return;
     width = w;
     build();
-    render(performance.now());
+    wake();
   };
 
   // Assemble each time the index opens.

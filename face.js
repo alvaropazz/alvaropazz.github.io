@@ -1,7 +1,7 @@
 // The landing: half of Alvaro's face, scanned in 3D and cut down the middle,
 // alone in the middle of the page. Only the left half is kept, seen from the
-// left in profile. It leans a little toward the pointer, never far enough to
-// show the cut, and rests while the index is open. With CONFIG.look set to
+// left in profile. Dragging leans it a little, never far enough to show the
+// cut, and rests while the index is open. With CONFIG.look set to
 // 'ascii' it is drawn as coloured characters instead.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -21,8 +21,10 @@ const CONFIG = {
     { forward: 1, at: -0.082 },           // behind the hair, where the scan caught the room
     { forward: 1, up: -1, at: -0.433 },   // the top of the back, same
     { forward: 2.3, up: 1, at: 0.0994 },  // the nape, same
+    { forward: 2, up: 1, at: 0.125 },     // the corner where the hair meets the neck
     { forward: 0.44, up: 1, at: 0.1616 }, // the neck, just above the sweater
-    { up: 1, at: 0.148 },                 // the sweater's front, under the chin
+    { up: 1, at: 0.154 },                 // the sweater's front, under the chin
+    { forward: -2.92, up: -1, at: -0.648 }, // a tuft of hair jutting past the forehead
   ],
   // The middle of what is left, and its size seen from the side, in metres.
   centre: { side: 0.03, forward: 0.021, up: 0.287 },
@@ -276,41 +278,44 @@ async function main() {
     if (!resting() && !frame) frame = requestAnimationFrame(tick);
   }
 
-  // A mouse leans the head just by moving. A finger leans it by dragging; a
-  // tap without a drag still opens the index.
-  let touch = null, dragged = false;
+  // Dragging, with a mouse or a finger, leans the head; a click or tap
+  // without a drag opens the index.
+  let hold = null, dragged = false;
   stage.addEventListener('pointerdown', (e) => {
     dragged = false;
-    if (e.pointerType === 'mouse') return;
-    touch = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw: aim.yaw, pitch: aim.pitch, moved: false };
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    hold = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw: aim.yaw, pitch: aim.pitch, moved: false };
   });
   window.addEventListener('pointermove', (e) => {
-    if (e.pointerType === 'mouse') {
-      aim.yaw = clamp((e.clientX / window.innerWidth - 0.5) * 0.5, CONFIG.maxYaw);
-      aim.pitch = clamp((e.clientY / window.innerHeight - 0.5) * 0.4, CONFIG.maxPitch);
-    } else if (touch && e.pointerId === touch.id) {
-      const dx = e.clientX - touch.x, dy = e.clientY - touch.y;
-      if (Math.hypot(dx, dy) > 8) touch.moved = true;
-      aim.yaw = clamp(touch.yaw + dx * 0.004, CONFIG.maxYaw);
-      aim.pitch = clamp(touch.pitch + dy * 0.004, CONFIG.maxPitch);
-    } else return;
+    if (!hold || e.pointerId !== hold.id) return;
+    const dx = e.clientX - hold.x, dy = e.clientY - hold.y;
+    if (!hold.moved && Math.hypot(dx, dy) > 6) {
+      hold.moved = true;
+      stage.classList.add('dragging');
+    }
+    if (!hold.moved) return;
+    aim.yaw = clamp(hold.yaw + dx * 0.004, CONFIG.maxYaw);
+    aim.pitch = clamp(hold.pitch + dy * 0.004, CONFIG.maxPitch);
     pointerUntil = performance.now() + 2500;
     if (reducedMotion.matches) { Object.assign(lean, aim); render(); }
   }, { passive: true });
   const lift = (e) => {
-    if (!touch || e.pointerId !== touch.id) return;
-    dragged = touch.moved;
-    touch = null;
+    if (!hold || e.pointerId !== hold.id) return;
+    dragged = hold.moved;
+    hold = null;
+    stage.classList.remove('dragging');
   };
   window.addEventListener('pointerup', lift);
   window.addEventListener('pointercancel', lift);
-  // The click that can follow a drag must not open the index.
+  // The click that follows a drag must not open the index.
   canvas.addEventListener('click', (e) => {
     if (!dragged) return;
     e.preventDefault();
     e.stopPropagation();
     dragged = false;
   });
+  // Dragging a link's image would start the browser's own drag.
+  stage.addEventListener('dragstart', (e) => e.preventDefault());
 
   new ResizeObserver(resize).observe(stage);
   document.addEventListener('viewchange', run);
