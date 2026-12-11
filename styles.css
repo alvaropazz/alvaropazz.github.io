@@ -1,6 +1,7 @@
-/* Two views. The landing is the 3D half face alone on white. Clicking it
-   opens the index: the name in ASCII art, a line about him, and the projects
-   drawn as a tree, on an electric blue page with white and acid yellow. */
+/* Two views. The landing is the 3D half face alone on acid yellow, over a
+   solid shadow in the blue. Clicking it opens the index: the name in ASCII
+   art, a line about him, and the projects drawn as a tree, on an electric
+   blue page with white and acid yellow. */
 :root {
   --ink: #0d0d0d;
   --blue: #1626ff;   /* white on it: 7.6:1 */
@@ -34,6 +35,7 @@ ul { padding: 0; list-style: none; }
   position: fixed;
   inset: 0;
   display: block;
+  background: var(--yellow);
   cursor: grab;
   user-select: none;
   -webkit-user-select: none;

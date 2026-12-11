@@ -1,11 +1,14 @@
 // The landing: half of Alvaro's face, scanned in 3D and cut down the middle,
 // alone in the middle of the page. Only the left half is kept, seen from the
-// left in profile. Dragging leans it a little, never far enough to show the
-// cut, and rests while the index is open. With CONFIG.look set to
-// 'ascii' it is drawn as coloured characters instead.
+// left in profile, over a solid shadow of its own shape in the index's blue.
+// Dragging turns it freely in every direction, as many times as you like:
+// the hollow inside is polished copper, like the inside of a mask. It rests
+// while the index is open. With CONFIG.look set to 'ascii' it is drawn
+// as coloured characters instead.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 // The scan's own axes (metres), fitted to the face: SIDE points to his left,
 // FORWARD out of his face, UP to the crown.
@@ -29,15 +32,15 @@ const CONFIG = {
   // The middle of what is left, and its size seen from the side, in metres.
   centre: { side: 0.03, forward: 0.021, up: 0.287 },
   size: { forward: 0.206, up: 0.274 },
-  fill: { height: 0.8, width: 0.86 }, // the most of the page it may take
+  fill: { height: 0.76, width: 0.8 }, // the most of the page it may take, leaving room for the shadow
+  shadow: { colour: '#1626ff', offset: [0.012, 0.014] }, // the index's blue; metres right and down, as if lit from the top left
+  copper: { colour: '#c46a3c', roughness: 0.32 }, // the inside of the mask
   look: 'scan', // 'scan' shows the scan as it is; 'ascii' draws it in coloured characters
   fov: 24,
   // For 'ascii': characters from light to dark (even the palest skin gets a
   // solid one, so its colour shows) and their height in CSS pixels.
   ramp: '=+*xo%8#@',
   cell: { wide: 7, narrow: 5.5 },
-  maxYaw: 0.22,   // radians the head may turn toward or away from us
-  maxPitch: 0.16, // radians it may nod
 };
 
 const stage = document.getElementById('landing');
@@ -51,39 +54,6 @@ const along = (c) => new THREE.Vector3()
   .addScaledVector(FORWARD, c.forward || 0)
   .addScaledVector(UP, c.up || 0);
 const target = along(CONFIG.centre);
-
-// The inside of the cut, drawn like the ballpoint glyph page: combs, spirals, suns, waves.
-function glyphTexture() {
-  const size = 1024;
-  const c = document.createElement('canvas');
-  c.width = c.height = size;
-  const g = c.getContext('2d');
-  g.fillStyle = '#ffffff';
-  g.fillRect(0, 0, size, size);
-  g.strokeStyle = '#1f2fbf';
-  g.lineCap = 'round';
-  let seed = 5;
-  const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-  const wobble = (v) => v + (rand() - 0.5) * 3;
-  const glyphs = [
-    (x, y, s) => { for (let i = 0; i < 7; i++) { g.beginPath(); g.moveTo(wobble(x + i * s / 7), wobble(y)); g.lineTo(wobble(x + i * s / 7), wobble(y + s * 0.6)); g.stroke(); } },
-    (x, y, s) => { for (let r = s / 2; r > 4; r -= 7) { g.beginPath(); g.arc(x + s / 2, y + s / 2, r, 0, Math.PI * 2); g.stroke(); } },
-    (x, y, s) => { g.beginPath(); g.arc(x + s / 2, y + s / 2, s / 5, 0, Math.PI * 2); g.stroke(); for (let a = 0; a < 12; a++) { const t = (a / 12) * Math.PI * 2; g.beginPath(); g.moveTo(x + s / 2 + Math.cos(t) * s / 3.6, y + s / 2 + Math.sin(t) * s / 3.6); g.lineTo(x + s / 2 + Math.cos(t) * s / 2.1, y + s / 2 + Math.sin(t) * s / 2.1); g.stroke(); } },
-    (x, y, s) => { for (let k = 0; k < 4; k++) { g.beginPath(); for (let i = 0; i <= 20; i++) { const px = x + (i / 20) * s, py = y + k * 9 + Math.sin(i / 2.2) * 5; i ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke(); } },
-    (x, y, s) => { g.beginPath(); for (let t = 0; t < 18; t += 0.2) { const r = t * s / 40; const px = x + s / 2 + Math.cos(t) * r, py = y + s / 2 + Math.sin(t) * r; t ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke(); },
-  ];
-  for (let y = 10; y < size; y += 88) {
-    for (let x = 10 + (y % 176 ? 40 : 0); x < size; x += 96) {
-      g.lineWidth = 2.2 + rand() * 1.6;
-      glyphs[(rand() * glyphs.length) | 0](x, y, 60 + rand() * 16);
-    }
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(3, 3);
-  return tex;
-}
 
 // The ramp's characters side by side in white, one cell each, sharp at this screen's density.
 function glyphAtlas(cellHeight) {
@@ -139,6 +109,7 @@ async function main() {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.localClippingEnabled = true;
   renderer.setClearColor(0x000000, 0);
+  renderer.autoClear = false; // the shadow and the head share one frame
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(CONFIG.fov, 1, 0.01, 20);
@@ -161,16 +132,31 @@ async function main() {
   const gltf = await loader.loadAsync(CONFIG.model);
   const head = gltf.scene;
   head.position.sub(target);
-  const inside = glyphTexture();
+  // Soft studio light for the copper to reflect; the skin ignores it.
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  pmrem.dispose();
+  const inside = new THREE.MeshStandardMaterial({
+    color: CONFIG.copper.colour,
+    metalness: 1,
+    roughness: CONFIG.copper.roughness,
+    side: THREE.BackSide,
+    clippingPlanes: planes,
+  });
   const meshes = [];
   head.traverse((obj) => { if (obj.isMesh) meshes.push(obj); });
   for (const mesh of meshes) {
     // The scan's colour already holds its light, so it is used as it is.
     mesh.material = new THREE.MeshBasicMaterial({ map: mesh.material.map, clippingPlanes: planes });
-    // The inside of the shell, seen through a cut, carries the drawn pattern.
-    mesh.add(new THREE.Mesh(mesh.geometry, new THREE.MeshBasicMaterial({ map: inside, side: THREE.BackSide, clippingPlanes: planes })));
+    // The inside of the shell, seen through a cut, is the copper.
+    mesh.add(new THREE.Mesh(mesh.geometry, inside));
   }
   pivot.add(head);
+
+  // The shadow is the head drawn again in one flat colour, shifted on screen.
+  const shade = new THREE.MeshBasicMaterial({ color: CONFIG.shadow.colour, side: THREE.DoubleSide, clippingPlanes: planes });
+  const shift = { x: 0, y: 0 }; // CSS pixels
+  let size = { w: 1, h: 1 };
 
   // The head renders into this, at two pixels per cell each way, and the
   // character pass reads it.
@@ -230,78 +216,127 @@ async function main() {
       }
     }
 
-    // Size the head to the page and put it in the middle.
-    const perMetre = Math.min(CONFIG.fill.height * h / CONFIG.size.up, CONFIG.fill.width * w / CONFIG.size.forward);
+    // Head and shadow together fit the page and sit in its middle.
+    const [sx, sy] = CONFIG.shadow.offset;
+    const perMetre = Math.min(CONFIG.fill.height * h / (CONFIG.size.up + sy), CONFIG.fill.width * w / (CONFIG.size.forward + sx));
     const distance = h / (perMetre * 2 * Math.tan(THREE.MathUtils.degToRad(CONFIG.fov / 2)));
     camera.aspect = w / h;
     camera.position.copy(target).addScaledVector(SIDE, distance);
     camera.lookAt(target);
     camera.updateProjectionMatrix();
+    size = { w, h };
+    shift.x = CONFIG.shadow.offset[0] * perMetre;
+    shift.y = CONFIG.shadow.offset[1] * perMetre;
     render();
   }
 
-  const lean = { yaw: 0, pitch: 0 }, aim = { yaw: 0, pitch: 0 };
+  // How the head is turned: the user's own turns, plus a small idle sway on top.
+  const turned = new THREE.Quaternion();
+  const swayed = new THREE.Quaternion();
+  const screenUp = new THREE.Vector3(), screenRight = new THREE.Vector3();
+  const step = new THREE.Quaternion();
   const around = new THREE.Matrix4();
+  function turn(across, down) { // radians about the screen's vertical, then horizontal, axis
+    screenRight.setFromMatrixColumn(camera.matrixWorld, 0);
+    screenUp.setFromMatrixColumn(camera.matrixWorld, 1);
+    turned.premultiply(step.setFromAxisAngle(screenUp, across));
+    turned.premultiply(step.setFromAxisAngle(screenRight, down));
+    turned.normalize();
+  }
+
   function render() {
-    pivot.rotation.set(lean.pitch, lean.yaw, 0);
+    pivot.quaternion.copy(swayed).multiply(turned);
     pivot.updateMatrixWorld(true);
     around.makeTranslation(target.x, target.y, target.z)
-      .multiply(new THREE.Matrix4().makeRotationFromEuler(pivot.rotation))
+      .multiply(new THREE.Matrix4().makeRotationFromQuaternion(pivot.quaternion))
       .multiply(new THREE.Matrix4().makeTranslation(-target.x, -target.y, -target.z));
     planes.forEach((p, i) => p.copy(basePlanes[i]).applyMatrix4(around));
-    if (!ascii) { renderer.render(scene, camera); return; }
+    if (!ascii) {
+      renderer.clear();
+      camera.setViewOffset(size.w, size.h, -shift.x / 2, -shift.y / 2, size.w, size.h);
+      scene.overrideMaterial = shade;
+      renderer.render(scene, camera);
+      scene.overrideMaterial = null;
+      camera.setViewOffset(size.w, size.h, shift.x / 2, shift.y / 2, size.w, size.h);
+      renderer.clearDepth();
+      renderer.render(scene, camera);
+      return;
+    }
+    renderer.clear();
     renderer.setRenderTarget(rt);
     renderer.render(scene, camera);
     renderer.setRenderTarget(null);
     renderer.render(flat, flatCamera);
   }
 
-  let pointerUntil = 0, frame = 0;
+  // Turning is free in every direction and has no end: drag across to spin it,
+  // up or down to tumble it. A flick keeps it spinning until it slows to a
+  // stop, and it stays wherever it lands. The idle sway fades in around that.
+  let hold = null, dragged = false, frame = 0, calm = 1;
+  const spin = { across: 0, down: 0 };                // radians per frame after a flick
+  const pace = { across: 0, down: 0, at: 0 };         // radians per millisecond while dragging
   const resting = () => root.classList.contains('is-open') || document.hidden;
   const start = performance.now();
-  const clamp = (v, m) => Math.max(-m, Math.min(m, v));
+  const perPixel = () => Math.PI / (0.5 * Math.min(window.innerWidth, window.innerHeight)); // half the screen turns it round
+
   function tick(now) {
     frame = 0;
     if (resting() || reducedMotion.matches) return;
-    if (now > pointerUntil) {
-      const t = (now - start) / 1000;
-      aim.yaw = 0.05 * Math.sin(t * 0.45);
-      aim.pitch = 0.035 * Math.sin(t * 0.33);
+    if (!hold) {
+      turn(spin.across, spin.down);
+      spin.across *= 0.95;
+      spin.down *= 0.95;
     }
-    lean.yaw += (aim.yaw - lean.yaw) * 0.07;
-    lean.pitch += (aim.pitch - lean.pitch) * 0.07;
+    const still = !hold && Math.abs(spin.across) + Math.abs(spin.down) < 0.002;
+    calm += ((still ? 1 : 0) - calm) * 0.03;
+    const t = (now - start) / 1000;
+    screenRight.setFromMatrixColumn(camera.matrixWorld, 0);
+    screenUp.setFromMatrixColumn(camera.matrixWorld, 1);
+    swayed.setFromAxisAngle(screenUp, 0.05 * Math.sin(t * 0.45) * calm)
+      .multiply(step.setFromAxisAngle(screenRight, 0.035 * Math.sin(t * 0.33) * calm));
     render();
     frame = requestAnimationFrame(tick);
   }
   function run() {
-    if (reducedMotion.matches) { lean.yaw = lean.pitch = 0; render(); return; }
+    if (reducedMotion.matches) { swayed.identity(); render(); return; }
     if (!resting() && !frame) frame = requestAnimationFrame(tick);
   }
 
-  // Dragging, with a mouse or a finger, leans the head; a click or tap
+  // Dragging, with a mouse or a finger, turns the head; a click or tap
   // without a drag opens the index.
-  let hold = null, dragged = false;
   stage.addEventListener('pointerdown', (e) => {
     dragged = false;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    hold = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw: aim.yaw, pitch: aim.pitch, moved: false };
+    hold = { id: e.pointerId, x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY, moved: false };
+    spin.across = spin.down = 0;
+    pace.across = pace.down = 0;
+    pace.at = performance.now();
   });
   window.addEventListener('pointermove', (e) => {
     if (!hold || e.pointerId !== hold.id) return;
-    const dx = e.clientX - hold.x, dy = e.clientY - hold.y;
-    if (!hold.moved && Math.hypot(dx, dy) > 6) {
+    if (!hold.moved && Math.hypot(e.clientX - hold.startX, e.clientY - hold.startY) > 6) {
       hold.moved = true;
       stage.classList.add('dragging');
     }
     if (!hold.moved) return;
-    aim.yaw = clamp(hold.yaw + dx * 0.004, CONFIG.maxYaw);
-    aim.pitch = clamp(hold.pitch + dy * 0.004, CONFIG.maxPitch);
-    pointerUntil = performance.now() + 2500;
-    if (reducedMotion.matches) { Object.assign(lean, aim); render(); }
+    const across = (e.clientX - hold.x) * perPixel(), down = (e.clientY - hold.y) * perPixel();
+    hold.x = e.clientX;
+    hold.y = e.clientY;
+    turn(across, down);
+    const now = performance.now(), dt = Math.max(1, now - pace.at);
+    pace.across = pace.across * 0.6 + (across / dt) * 0.4;
+    pace.down = pace.down * 0.6 + (down / dt) * 0.4;
+    pace.at = now;
+    if (reducedMotion.matches) render();
   }, { passive: true });
   const lift = (e) => {
     if (!hold || e.pointerId !== hold.id) return;
     dragged = hold.moved;
+    if (dragged && performance.now() - pace.at < 80) { // still moving when let go: keep spinning
+      const cap = (v) => Math.max(-0.35, Math.min(0.35, v));
+      spin.across = cap(pace.across * 16.7);
+      spin.down = cap(pace.down * 16.7);
+    }
     hold = null;
     stage.classList.remove('dragging');
   };
