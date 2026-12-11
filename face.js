@@ -276,13 +276,41 @@ async function main() {
     if (!resting() && !frame) frame = requestAnimationFrame(tick);
   }
 
+  // A mouse leans the head just by moving. A finger leans it by dragging; a
+  // tap without a drag still opens the index.
+  let touch = null, dragged = false;
+  stage.addEventListener('pointerdown', (e) => {
+    dragged = false;
+    if (e.pointerType === 'mouse') return;
+    touch = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw: aim.yaw, pitch: aim.pitch, moved: false };
+  });
   window.addEventListener('pointermove', (e) => {
-    if (e.pointerType !== 'mouse') return;
-    aim.yaw = clamp((e.clientX / window.innerWidth - 0.5) * 0.5, CONFIG.maxYaw);
-    aim.pitch = clamp((e.clientY / window.innerHeight - 0.5) * 0.4, CONFIG.maxPitch);
+    if (e.pointerType === 'mouse') {
+      aim.yaw = clamp((e.clientX / window.innerWidth - 0.5) * 0.5, CONFIG.maxYaw);
+      aim.pitch = clamp((e.clientY / window.innerHeight - 0.5) * 0.4, CONFIG.maxPitch);
+    } else if (touch && e.pointerId === touch.id) {
+      const dx = e.clientX - touch.x, dy = e.clientY - touch.y;
+      if (Math.hypot(dx, dy) > 8) touch.moved = true;
+      aim.yaw = clamp(touch.yaw + dx * 0.004, CONFIG.maxYaw);
+      aim.pitch = clamp(touch.pitch + dy * 0.004, CONFIG.maxPitch);
+    } else return;
     pointerUntil = performance.now() + 2500;
     if (reducedMotion.matches) { Object.assign(lean, aim); render(); }
   }, { passive: true });
+  const lift = (e) => {
+    if (!touch || e.pointerId !== touch.id) return;
+    dragged = touch.moved;
+    touch = null;
+  };
+  window.addEventListener('pointerup', lift);
+  window.addEventListener('pointercancel', lift);
+  // The click that can follow a drag must not open the index.
+  canvas.addEventListener('click', (e) => {
+    if (!dragged) return;
+    e.preventDefault();
+    e.stopPropagation();
+    dragged = false;
+  });
 
   new ResizeObserver(resize).observe(stage);
   document.addEventListener('viewchange', run);

@@ -23,6 +23,9 @@ body {
 }
 
 a { color: inherit; text-decoration: none; }
+/* No focus rings or tap flashes anywhere. */
+:focus, :focus-visible { outline: none; }
+a { -webkit-tap-highlight-color: transparent; }
 p, h1, ul { margin: 0; }
 ul { padding: 0; list-style: none; }
 
@@ -32,8 +35,8 @@ ul { padding: 0; list-style: none; }
   inset: 0;
   display: block;
   cursor: pointer;
+  touch-action: none; /* a finger drag leans the face instead of moving the page */
 }
-.landing:focus-visible { outline: 2px solid var(--blue); outline-offset: -6px; }
 .face-canvas { display: block; width: 100%; height: 100%; }
 
 /* The index opens as a circle growing from where the face was clicked. */
@@ -56,8 +59,6 @@ ul { padding: 0; list-style: none; }
   visibility: visible;
   transition: clip-path 0.8s cubic-bezier(0.7, 0, 0.2, 1), visibility 0s;
 }
-.poster:focus { outline: none; }
-.poster a:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
   .poster, .is-open .poster { transition: none; }
 }
@@ -131,9 +132,11 @@ ul { padding: 0; list-style: none; }
 
 .root ul { margin-top: 2px; display: flex; flex-direction: column; }
 
-.poster a:hover,
-.poster a:focus-visible { background: var(--yellow); color: var(--blue); }
-.poster a:hover *, .poster a:focus-visible * { color: var(--blue); }
+/* Only a real mouse highlights a link; on touch screens it would stick after a tap. */
+@media (hover: hover) {
+  .poster a:hover { background: var(--yellow); color: var(--blue); }
+  .poster a:hover * { color: var(--blue); }
+}
 
 .branch-small {
   flex-direction: row;
